@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI作品集</title>
+    <style>
+        :root {
+            --primary-color: #333;
+            --accent-color: #5D9CEC;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --gap: 20px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            /* 天蓝渐变背景 */
+            background: linear-gradient(180deg, #89f7fe 0%, #66a6ff 100%);
+            min-height: 100vh;
+            color: var(--primary-color);
+        }
+
+        /* 头部样式 */
+        header {
+            background-color: #fff;
+            padding: 40px 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+        }
+
+        /* 筛选按钮样式 */
+        .filter-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .filter-group {
+            margin-bottom: 15px;
+        }
+
+        .filter-label {
+            font-weight: bold;
+            display: inline-block;
+            margin-right: 10px;
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            border: none;
+            background: none;
+            padding: 8px 16px;
+            margin: 5px;
+            cursor: pointer;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            border: 1px solid #ddd;
+        }
+
+        .btn:hover {
+            background-color: #eee;
+        }
+
+        .btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        /* 二级分类特定样式 */
+        .sub-filters .btn.active {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+        /* 瀑布流布局核心代码 */
+        .gallery-container {
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 0 20px;
+            column-count: 4; 
+            column-gap: var(--gap);
+        }
+
+        @media (max-width: 1200px) { .gallery-container { column-count: 3; } }
+        @media (max-width: 800px) { .gallery-container { column-count: 2; } }
+        @media (max-width: 500px) { .gallery-container { column-count: 1; } }
+
+        /* 作品卡片样式 */
+        .gallery-item {
+            background: var(--card-bg);
+            border-radius: 12px;
+            margin-bottom: var(--gap);
+            overflow: hidden;
+            break-inside: avoid;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: auto;
+            display: block;
+            cursor: zoom-in;
+        }
+
+        .item-info {
+            padding: 15px;
+        }
+
+        .item-category {
+            font-size: 0.8rem;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .item-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .gallery-item.hide {
+            display: none;
+        }
+
+        /* === 修复后的大图查看器样式 (完美居中) === */
+        .modal {
+            display: none; /* 默认隐藏 */
+            position: fixed; 
+            z-index: 9999; 
+            left: 0;
+            top: 0;
+            width: 100%; 
+            height: 100%; 
+            overflow: hidden; 
+            background-color: rgba(0,0,0,0.9); 
+            
+            /* 关键修改：Flexbox 居中 */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            margin: auto;
+            display: block;
+            /* 关键修改：宽高自适应，防止变形 */
+            width: auto;
+            height: auto;
+            max-width: 90vw;  /* 最大宽度为屏幕的90% */
+            max-height: 90vh; /* 最大高度为屏幕的90% */
+            object-fit: contain;
+            animation-name: zoom;
+            animation-duration: 0.3s;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        @keyframes zoom {
+            from {transform:scale(0.8); opacity: 0;} 
+            to {transform:scale(1); opacity: 1;}
+        }
+
+        .close {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            color: #f1f1f1;
+            font-size: 40px;
+            font-weight: bold;
+            transition: 0.3s;
+            cursor: pointer;
+            z-index: 10001; /* 确保关闭按钮在最上层 */
+        }
+
+        .close:hover,
+        .close:focus {
+            color: #bbb;
+            text-decoration: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>AI作品集</h1>
+    
+    <div class="filter-container">
+        <div class="filter-group main-filters">
+            <span class="filter-label">作品类别:</span>
+            <button class="btn active" onclick="filterSelection('all')">全部</button>
+            <button class="btn" onclick="filterSelection('knowledge')">知识图谱</button>
+            <button class="btn" onclick="filterSelection('concept')">概念设计</button>
+        </div>
+
+        <div class="filter-group sub-filters">
+            <span class="filter-label">详细标签:</span>
+            <button class="btn" onclick="filterSelection('scene-vocab')">场景记单词</button>
+            <button class="btn" onclick="filterSelection('flora')">植物志</button>
+            <button class="btn" onclick="filterSelection('literacy')">看图识字</button>
+            <button class="btn" onclick="filterSelection('summer-fruit')">夏日水果</button>
+            <button class="btn" onclick="filterSelection('magical-girl')">魔法场景</button>
+            <button class="btn" onclick="filterSelection('3d-scene')">三维卡通</button>
+            <button class="btn" onclick="filterSelection('seasons')">四季小镇</button>
+        </div>
+    </div>
+</header>
+
+<div class="gallery-container" id="gallery">
+  <div class="gallery-item show" data-cat="concept 3d-scene">
+        <img src="16.jpg" alt="作品描述">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 三维卡通</div>
+            <h3 class="item-title">卡通键盘</h3>
+        </div>
+    </div>
+      
+
+  <div class="gallery-item show" data-cat="concept 3d-scene">
+        <img src="17.jpg" alt="作品描述">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 三维卡通</div>
+            <h3 class="item-title">卡通文具</h3>
+        </div>
+    </div>
+
+   <div class="gallery-item show" data-cat="concept 3d-scene">
+        <img src="18.jpg" alt="作品描述">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 三维卡通</div>
+            <h3 class="item-title">卡通笔</h3>
+        </div>
+    </div>
+
+   <div class="gallery-item show" data-cat="concept 3d-scene">
+        <img src="67.jpg" alt="作品描述">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 三维卡通</div>
+            <h3 class="item-title">卡通卷笔刀</h3>
+        </div>
+    </div>
+
+   
+   <div class="gallery-item show" data-cat="concept 3d-scene">
+        <img src="68.jpg" alt="作品描述">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 三维卡通</div>
+            <h3 class="item-title">迷你教室</h3>
+        </div>
+    </div>
+
+   <div class="gallery-item show" data-cat="concept 3d-scene">
+        <img src="69.jpg" alt="迷你城市">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 三维卡通</div>
+            <h3 class="item-title">卡通笔</h3>
+        </div>
+    </div>
+
+   <div class="gallery-item show" data-cat="concept 3d-scene">
+        <img src="70.jpg" alt="作品描述">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 三维卡通</div>
+            <h3 class="item-title">迷你植物</h3>
+        </div>
+    </div>
+
+   <div class="gallery-item show" data-cat="concept 3d-scene">
+        <img src="71.jpg" alt="作品描述">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 三维卡通</div>
+            <h3 class="item-title">海边小屋</h3>
+        </div>
+    </div>
+
+
+
+
+    <div class="gallery-item show" data-cat="knowledge scene-vocab">
+        <img src="19.png" alt="舒适房间">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 场景记单词</div>
+            <h3 class="item-title">Cutie</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge scene-vocab">
+        <img src="21.png" alt="舒适房间">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 场景记单词</div>
+            <h3 class="item-title">Therapeutic</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge scene-vocab">
+        <img src="20.png" alt="舒适房间">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 场景记单词</div>
+            <h3 class="item-title">Cozy Room</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge scene-vocab">
+        <img src="46.png" alt="explore">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 场景记单词</div>
+            <h3 class="item-title">Explore</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge scene-vocab">
+        <img src="47.png" alt="spring">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 场景记单词</div>
+            <h3 class="item-title">Spring</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge scene-vocab">
+        <img src="48.png" alt="friend">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 场景记单词</div>
+            <h3 class="item-title">Friend</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge scene-vocab">
+        <img src="49.png" alt="dream">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 场景记单词</div>
+            <h3 class="item-title">Dream</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge scene-vocab">
+        <img src="50.png" alt="forest">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 场景记单词</div>
+            <h3 class="item-title">Forest</h3>
+        </div>
+    </div>
+
+    <div class="gallery-item show" data-cat="knowledge summer-fruit">
+        <img src="4.png" alt="芒果">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 夏日水果</div>
+            <h3 class="item-title">Mango</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge summer-fruit">
+        <img src="3.png" alt="桃子">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 夏日水果</div>
+            <h3 class="item-title">Peach</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge summer-fruit">
+        <img src="5.png" alt="苹果">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 夏日水果</div>
+            <h3 class="item-title">Apple</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge summer-fruit">
+        <img src="1.png" alt="香蕉">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 夏日水果</div>
+            <h3 class="item-title">Banana</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge summer-fruit">
+        <img src="2.png" alt="西瓜">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 夏日水果</div>
+            <h3 class="item-title">Watermelon</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge summer-fruit">
+        <img src="34.png" alt="葡萄">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 夏日水果</div>
+            <h3 class="item-title">Grapes</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge summer-fruit">
+        <img src="35.png" alt="梨">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 夏日水果</div>
+            <h3 class="item-title">Pear</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge summer-fruit">
+        <img src="36.png" alt="橙子">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 夏日水果</div>
+            <h3 class="item-title">Orange</h3>
+        </div>
+
+
+
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="51.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">云</h3>
+        </div>
+
+
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="52.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">雨</h3>
+        </div>q
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="53.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">木</h3>
+        </div>
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="54.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">禾</h3>
+        </div>
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="55.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">虫</h3>
+        </div>
+
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="59.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">田</h3>
+        </div>q
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="58.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">网</h3>
+        </div>
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="57.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">鱼</h3>
+        </div>
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="56.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">贝</h3>
+        </div>
+
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="56.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">贝</h3>
+        </div>
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="61.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">羊</h3>
+        </div>
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="62.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">鸟</h3>
+        </div>
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="63.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">土</h3>
+        </div>
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="64.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">火</h3>
+        </div>
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="65.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">石</h3>
+        </div>
+
+    </div>
+    <div class="gallery-item show" data-cat="knowledge literacy">
+        <img src="66.png" alt="小动物">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 看图识字</div>
+            <h3 class="item-title">草</h3>
+        </div>
+
+
+
+
+
+
+
+    </div>
+
+    <div class="gallery-item show" data-cat="knowledge flora">
+        <img src="13.png" alt="芦荟">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 植物志</div>
+            <h3 class="item-title">芦荟</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge flora">
+        <img src="14.png" alt="罗勒">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 植物志</div>
+            <h3 class="item-title">罗勒</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge flora">
+        <img src="37.png" alt="多肉">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 植物志</div>
+            <h3 class="item-title">多肉</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge flora">
+        <img src="38.png" alt="君子兰">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 植物志</div>
+            <h3 class="item-title">君子兰</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge flora">
+        <img src="39.png" alt="紫罗兰">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 植物志</div>
+            <h3 class="item-title">薰衣草</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge flora">
+        <img src="40.png" alt="仙人掌">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 植物志</div>
+            <h3 class="item-title">仙人掌</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge flora">
+        <img src="41.png" alt="绿萝">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 植物志</div>
+            <h3 class="item-title">绿萝</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="knowledge flora">
+        <img src="15.png" alt="茉莉花">
+        <div class="item-info">
+            <div class="item-category">知识图谱 / 植物志</div>
+            <h3 class="item-title">茉莉花</h3>
+        </div>
+    </div>
+
+    <div class="gallery-item show" data-cat="concept magical-girl">
+        <img src="9.png" alt="魔法少女">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 魔法少女</div>
+            <h3 class="item-title">Magic Witch Character</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept magical-girl">
+        <img src="10.png" alt="魔法少女">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 魔法少女</div>
+            <h3 class="item-title">Magic Witch Character</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept magical-girl">
+        <img src="11.png" alt="魔法少女">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 魔法少女</div>
+            <h3 class="item-title">Magic Witch Character</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept magical-girl">
+        <img src="12.png" alt="魔法少女">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 魔法少女</div>
+            <h3 class="item-title">Magic Witch Character</h3>
+        </div>
+
+    </div>
+    <div class="gallery-item show" data-cat="concept magical-girl">
+        <img src="72.jpg" alt="魔法少女">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 魔法少女</div>
+            <h3 class="item-title">Magic Witch Character</h3>
+        </div>
+
+    </div>
+    <div class="gallery-item show" data-cat="concept magical-girl">
+        <img src="73.jpg" alt="魔法少女">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 魔法少女</div>
+            <h3 class="item-title">Magic Witch Character</h3>
+        </div>
+
+
+    </div>
+    <div class="gallery-item show" data-cat="concept magical-girl">
+        <img src="74.jpg" alt="魔法少女">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 魔法少女</div>
+            <h3 class="item-title">Magic Witch Character</h3>
+        </div>
+
+
+    </div>
+    <div class="gallery-item show" data-cat="concept magical-girl">
+        <img src="75.jpg" alt="魔法少女">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 魔法少女</div>
+            <h3 class="item-title">Magic Witch Character</h3>
+        </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    </div>
+
+
+
+
+
+    <div class="gallery-item show" data-cat="concept seasons">
+        <img src="22.png" alt="春季小镇">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 四季小镇</div>
+            <h3 class="item-title">春季小镇</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept seasons">
+        <img src="24.png" alt="夏季小镇">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 四季小镇</div>
+            <h3 class="item-title">夏季小镇</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept seasons">
+        <img src="23.png" alt="秋季小镇">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 四季小镇</div>
+            <h3 class="item-title">秋季小镇</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept seasons">
+        <img src="25.png" alt="冬季小镇">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 四季小镇</div>
+            <h3 class="item-title">冬季小镇</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept seasons">
+        <img src="42.jpg" alt="冬季房屋">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 四季小镇</div>
+            <h3 class="item-title">冬季房屋</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept seasons">
+        <img src="43.jpg" alt="冬季房屋">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 四季小镇</div>
+            <h3 class="item-title">冬季房屋</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept seasons">
+        <img src="44.jpg" alt="冬季房屋">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 四季小镇</div>
+            <h3 class="item-title">冬季房屋</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept seasons">
+        <img src="45.jpg" alt="冬季房屋">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 四季小镇</div>
+            <h3 class="item-title">冬季房屋</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept seasons">
+        <img src="30.png" alt="春季房屋">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 四季小镇</div>
+            <h3 class="item-title">春季房屋</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept seasons">
+        <img src="31.png" alt="夏季房屋">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 四季小镇</div>
+            <h3 class="item-title">夏季房屋</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept seasons">
+        <img src="32.png" alt="秋季房屋">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 四季小镇</div>
+            <h3 class="item-title">秋季房屋</h3>
+        </div>
+    </div>
+    <div class="gallery-item show" data-cat="concept seasons">
+        <img src="33.png" alt="冬季房屋">
+        <div class="item-info">
+            <div class="item-category">概念设计 / 四季小镇</div>
+            <h3 class="item-title">冬季房屋</h3>
+        </div>
+    </div>
+
+</div>
+
+<div id="myModal" class="modal">
+  <span class="close" onclick="document.getElementById('myModal').style.display='none'">&times;</span>
+  <img class="modal-content" id="img01">
+</div>
+
+<footer style="text-align: center; padding: 40px; color: #fff; font-size: 0.9rem; border-top: 1px solid rgba(255,255,255,0.3); margin-top: 50px;">
+    <p>© 2025 AI作品集. All Rights Reserved.</p>
+</footer>
+
+<script>
+    // 页面加载完毕后默认显示所有作品
+    document.addEventListener("DOMContentLoaded", function() {
+        filterSelection("all");
+    });
+
+    function filterSelection(c) {
+        var x, i;
+        x = document.getElementsByClassName("gallery-item");
+        
+        // 1. 按钮高亮逻辑
+        if (window.event && window.event.target && window.event.target.classList.contains('btn')) {
+            var btns = document.getElementsByClassName("btn");
+            for (var j = 0; j < btns.length; j++) {
+                btns[j].classList.remove("active");
+            }
+            window.event.target.classList.add("active");
+        }
+        
+        if (c == "all") c = "";
+        
+        // 2. 核心筛选逻辑
+        for (i = 0; i < x.length; i++) {
+            removeClass(x[i], "show");
+            x[i].classList.add("hide");
+            x[i].style.display = "none";
+            
+            var itemCategory = x[i].getAttribute("data-cat");
+            
+            if (itemCategory && itemCategory.indexOf(c) > -1 || c == "") {
+                x[i].style.display = "inline-block"; 
+                (function(el) {
+                    setTimeout(function() {
+                        el.classList.remove("hide");
+                        addClass(el, "show");
+                    }, 10);
+                })(x[i]);
+            }
+        }
+    }
+
+    // 辅助工具：添加类名
+    function addClass(element, name) {
+        var i, arr1, arr2;
+        arr1 = element.className.split(" ");
+        arr2 = name.split(" ");
+        for (i = 0; i < arr2.length; i++) {
+            if (arr1.indexOf(arr2[i]) == -1) {
+                element.className += " " + arr2[i];
+            }
+        }
+    }
+
+    // 辅助工具：移除类名
+    function removeClass(element, name) {
+        var i, arr1, arr2;
+        arr1 = element.className.split(" ");
+        arr2 = name.split(" ");
+        for (i = 0; i < arr2.length; i++) {
+            while (arr1.indexOf(arr2[i]) > -1) {
+                arr1.splice(arr1.indexOf(arr2[i]), 1);
+            }
+        }
+        element.className = arr1.join(" ");
+    }
+
+    // === 点击放大功能 (Lightbox) ===
+    
+    // 获取弹窗元素
+    var modal = document.getElementById("myModal");
+    var modalImg = document.getElementById("img01");
+    
+    // 获取所有作品图片
+    var images = document.querySelectorAll(".gallery-item img");
+    
+    images.forEach(function(img) {
+        img.onclick = function(){
+            // 关键点：这里改成 flex，触发CSS里的居中布局
+            modal.style.display = "flex"; 
+            modalImg.src = this.src; 
+        }
+    });
+
+    // 点击黑色背景区域关闭
+    modal.onclick = function(event) {
+        if (event.target == modal) {
+            modal.style.display = "none";
+        }
+    }
+</script>
+
+</body>
+</html>
